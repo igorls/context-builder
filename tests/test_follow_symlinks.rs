@@ -49,6 +49,23 @@ fn rels(base: &Path, follow: bool) -> Vec<String> {
     out
 }
 
+/// `output_YYYYMMDDHHMMSS[-n].md` -> (stamp, suffix). Unknown names sort last.
+fn snapshot_sort_key(name: &str) -> (u64, u32) {
+    let Some(base) = name.strip_suffix(".md") else {
+        return (u64::MAX, u32::MAX);
+    };
+    let (head, suffix) = match base.rsplit_once('-') {
+        Some((h, n)) if !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()) => {
+            (h, n.parse().unwrap_or(u32::MAX))
+        }
+        _ => (base, 0),
+    };
+    let Some((_, stamp)) = head.rsplit_once('_') else {
+        return (u64::MAX, u32::MAX);
+    };
+    (stamp.parse().unwrap_or(u64::MAX), suffix)
+}
+
 #[test]
 fn links_are_neither_followed_nor_listed_by_default() {
     let (proj, _outside) = project();
@@ -200,7 +217,9 @@ fn auto_diff_follow_is_part_of_the_baseline() {
         .unwrap()
         .map(|e| e.unwrap().path())
         .collect();
-    snaps.sort();
+    // Lexical path order puts `output_T-1.md` before `output_T.md` (same-second
+    // suffix). Sort by (timestamp, suffix) so the first run is first.
+    snaps.sort_by_key(|p| snapshot_sort_key(&p.file_name().unwrap().to_string_lossy()));
     assert_eq!(snaps.len(), 2, "{snaps:?}");
     let first = fs::read_to_string(&snaps[0]).unwrap();
     let second = fs::read_to_string(&snaps[1]).unwrap();
