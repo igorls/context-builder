@@ -171,3 +171,28 @@ jobs:
           files: |
             artifacts/context-builder-*/*
             artifacts/release-checksums/SHA256SUMS
+
+  winget:
+    name: Submit to winget-pkgs
+    # Stable tags only (v1.2.3), after the GitHub release and its assets exist.
+    # Needs the WINGET_TOKEN secret: a classic PAT with `public_repo`, owned by an
+    # account that has a fork of microsoft/winget-pkgs. Without it this job is a
+    # no-op, so releases never fail on a missing secret.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    needs: release
+    runs-on: ubuntu-latest
+    env:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
+      - name: Open winget-pkgs PR for this release
+        if: ${{ env.WINGET_TOKEN != '' }}
+        # Pinned to the commit behind the v2 tag; Dependabot keeps it current.
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        with:
+          identifier: igorls.context-builder
+          installers-regex: 'x86_64-pc-windows-msvc\.zip$'
+          token: ${{ env.WINGET_TOKEN }}
+
+      - name: Note when the token is missing
+        if: ${{ env.WINGET_TOKEN == '' }}
+        run: echo "::notice::WINGET_TOKEN is not set; skipping the winget-pkgs submission."
