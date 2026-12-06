@@ -40,8 +40,14 @@ jobs:
       - name: Run clippy
         run: cargo clippy --all-targets --all-features -- -D warnings
 
-      - name: Build (default features)
+      - name: Build (default features, includes tree-sitter)
         run: cargo build --verbose
+
+      - name: Clippy (lean, no tree-sitter)
+        run: cargo clippy --all-targets --no-default-features --features parallel -- -D warnings
+
+      - name: Run tests (lean, no tree-sitter)
+        run: cargo test --no-default-features --features parallel --verbose -- --test-threads=1
 
       - name: Build (all features)
         run: cargo build --all-features --verbose
@@ -108,3 +114,6 @@ jobs:
 
       - name: Verify MSRV build (all features)
         run: cargo check --all-features --verbose
+
+      - name: Verify MSRV build (lean, no tree-sitter)
+        run: cargo check --no-default-features --features parallel --verbose
