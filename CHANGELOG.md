@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+- **Post-run token line is meaningful for small documents.** The bytes/4 estimate printed `Estimated tokens: ~0K` for anything under 1,000 tokens (for example with `-o -`); it now prints `~183`. Writing to a destination that cannot be read back, such as `-o /dev/null` or a FIFO, used to report `0`; it now reports the estimate for the document that was generated.
+
 ## v0.12.0 (2026-10-13)
 
 - **Static musl release binaries (#21 P10).** Releases now include `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl` archives (7 archives plus `SHA256SUMS`), so the binary runs on Alpine and on glibc older than 2.34.
