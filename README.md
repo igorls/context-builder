@@ -126,6 +126,14 @@ $env:PATH += ";$env:LOCALAPPDATA\Programs\context-builder"
 cargo install context-builder --version 0.12.0 --locked --features tree-sitter-all
 ```
 
+Since v0.13.0 the Tree-Sitter grammars are part of the default features, so a plain `cargo install context-builder --locked` includes `--signatures`, `--structure` and smart truncation (the `--features tree-sitter-all` above is then redundant but harmless). The grammars roughly double the binary size; for a lean build without them:
+
+```bash
+cargo install context-builder --locked --no-default-features --features parallel
+```
+
+In a lean build `--signatures`/`--structure` print a notice on stderr and fall back to the standard output instead of failing. Library users who depend on `context-builder` with `default-features = false` are unaffected.
+
 ### From source
 
 ```bash

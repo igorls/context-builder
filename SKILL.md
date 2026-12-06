@@ -133,7 +133,7 @@ context-builder -d /path/to/project --signatures -f rs,ts,py -y -o signatures.md
 
 - Replaces full file content with extracted function/class signatures (~4K vs ~15K tokens per file)
 - Supports 8 languages: Rust, JavaScript (.js/.jsx), TypeScript (.ts/.tsx), Python, Go, Java, C, C++
-- Requires `--features tree-sitter-all` at install time
+- Included in the pre-built binaries and (since v0.13.0) in a default `cargo install`; on 0.12.x and older, or a `--no-default-features` build, install with `--features tree-sitter-all`
 
 ### 4. Signatures with Structural Summary
 

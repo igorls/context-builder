@@ -75,10 +75,14 @@ Notes:
 
 ## Features
 
+- tree-sitter-all (enabled by default since v0.13.0)
+  - Pulls in every Tree-Sitter grammar (`tree-sitter-rust`, `-js`, `-ts`, `-python`, `-go`, `-java`, `-c`, `-cpp`); individual `tree-sitter-<lang>` features still exist.
+  - Lean build (no grammars, roughly half the binary size): `cargo build --release --no-default-features --features parallel`. CI builds and tests this configuration; tests that need a grammar are gated with `#[cfg(feature = "tree-sitter-...")]`, and the "compiled out" diagnostics are tested with `#[cfg(not(feature = "tree-sitter-base"))]`.
+
 - parallel (enabled by default)
   - Enables parallel file processing in markdown generation via rayon.
   - Disable defaults (sequential run):
-    - Build/Run: `cargo run --no-default-features -- ...`
+    - Build/Run: `cargo run --no-default-features -- ...` (this also drops tree-sitter; add `--features parallel` to keep rayon)
     - As a dependency in another crate: set `default-features = false` in Cargo.toml.
 
 - samples-bin

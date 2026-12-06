@@ -78,7 +78,10 @@ tree-sitter-c = { version = "0.24", optional = true }
 tree-sitter-cpp = { version = "0.23", optional = true }
 
 [features]
-default = ["parallel"]
+# tree-sitter-all is on by default (v0.13.0): `--signatures`, `--structure` and
+# smart truncation work out of the box. A lean build without the grammars:
+#   cargo install context-builder --no-default-features --features parallel
+default = ["parallel", "tree-sitter-all"]
 parallel = ["rayon"]
 samples-bin = []
 

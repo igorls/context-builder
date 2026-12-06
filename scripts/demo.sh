@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Demo script for context-builder v0.11.0 — records a clean asciinema demo.
 #
-# Usage (needs `context-builder` built with --features tree-sitter-all on PATH):
+# Usage (needs a default `context-builder` (tree-sitter included since v0.13.0) on PATH):
 #   asciinema rec --cols 100 --rows 32 --command="bash scripts/demo.sh" docs/demo.cast
 #   agg --font-size 16 --speed 1.5 docs/demo.cast docs/demo.gif
 #

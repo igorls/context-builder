@@ -4,9 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- **Tree-sitter is a default feature.** `default = ["parallel", "tree-sitter-all"]`, so `cargo install context-builder` and `cargo build` include `--signatures`, `--structure` and smart truncation without extra flags (#21 P10). Measured on Linux x86_64: the stripped release binary grows from 10.3 MB to 20.5 MB, and a clean release build from 16.7 s to 19.2 s wall (1m43s to 1m59s CPU, 8 cores). MSRV (1.89) is unchanged. for a lean build use `--no-default-features --features parallel` (CI builds and tests it). Dependents that set `default-features = false` are unaffected.
 - **`--follow` / `follow = true`: opt-in symlink following.** Off by default, so nothing changes unless you ask. A link to a file is included under the link's own name, a link to a directory is walked like a real one, and loops (including self-links and mutual links) are detected and skipped instead of hanging. `.gitignore` and `--ignore` still apply to the link path. Files outside the project that a link points to are read, so use it on trees you trust. The auto-diff baseline fingerprint only changes when `follow` is on. `collect_files_reporting` (public API) takes a new `follow_links: bool` argument.
 - **`.contextignore` (#17 P13).** A context-builder-only ignore file in gitignore syntax, honored in the project root and any subdirectory (applies from its directory down), with or without a git checkout and without `--hidden`. It ranks above `.gitignore`/`.ignore`, so `!pattern` can re-include a path those hide; `--ignore` and the built-in ignores still win.
 - **Post-run token line is meaningful for small documents.** The bytes/4 estimate printed `Estimated tokens: ~0K` for anything under 1,000 tokens (for example with `-o -`); it now prints `~183`. Writing to a destination that cannot be read back, such as `-o /dev/null` or a FIFO, used to report `0`; it now reports the estimate for the document that was generated.
+
 
 ## v0.12.0 (2026-10-13)
 
