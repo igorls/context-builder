@@ -11,21 +11,10 @@ use std::process::Command;
 use tempfile::tempdir;
 
 fn bin() -> PathBuf {
-    // Integration tests live in target/<profile>/deps/. The context-builder
-    // binary is built next to that `deps` directory.
-    let mut path = std::env::current_exe().expect("current test executable");
-    path.pop();
-    path.pop();
-    path.push("context-builder");
-    if cfg!(windows) {
-        path.set_extension("exe");
-    }
-    assert!(
-        path.is_file(),
-        "context-builder binary not found at {}",
-        path.display()
-    );
-    path
+    // Cargo sets this for integration tests and always points at the freshly
+    // built binary, whatever the target/build-dir layout is (the old
+    // `current_exe()/../..` guess breaks on cargo's newer build-dir layout).
+    PathBuf::from(env!("CARGO_BIN_EXE_context-builder"))
 }
 
 fn run(dir: &Path, args: &[&str]) -> std::process::Output {
