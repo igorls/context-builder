@@ -126,3 +126,51 @@ fn unknown_encoding_strategy_in_config_is_a_warning_not_a_hard_error() {
     .unwrap();
     assert!(out.is_file());
 }
+
+/// Covers the auto-diff branch that stamps `include_lockfiles` onto the
+/// fingerprint (right next to the same block for `--follow`), and the
+/// lockfile-skip notice on stderr.
+#[test]
+fn auto_diff_include_lockfiles_is_part_of_the_baseline() {
+    let dir = tempdir().unwrap();
+    fs::write(dir.path().join("a.rs"), "fn a() {}\n").unwrap();
+    fs::write(dir.path().join("Cargo.lock"), "# lock\n").unwrap();
+    fs::write(
+        dir.path().join("context-builder.toml"),
+        "timestamped_output = true\nauto_diff = true\noutput_folder = \"out\"\n",
+    )
+    .unwrap();
+
+    // Without the flag, Cargo.lock is skipped and the skip notice is printed.
+    context_builder::run_from(["context-builder", "-d", dir.path().to_str().unwrap(), "-y"])
+        .unwrap();
+
+    // With --include-lockfiles the lockfile joins the baseline (the
+    // `effective_config.include_lockfiles = Some(true)` branch).
+    context_builder::run_from([
+        "context-builder",
+        "-d",
+        dir.path().to_str().unwrap(),
+        "-y",
+        "--include-lockfiles",
+    ])
+    .unwrap();
+
+    let snaps: Vec<_> = fs::read_dir(dir.path().join("out"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    assert_eq!(snaps.len(), 2, "{snaps:?}");
+    let texts: Vec<_> = snaps
+        .iter()
+        .map(|p| fs::read_to_string(p).unwrap())
+        .collect();
+    assert!(
+        texts.iter().any(|t| t.contains("Cargo.lock")),
+        "the --include-lockfiles snapshot should contain Cargo.lock, got {texts:?}"
+    );
+    assert!(
+        texts.iter().any(|t| !t.contains("Cargo.lock")),
+        "the default snapshot should omit Cargo.lock, got {texts:?}"
+    );
+}
