@@ -40,6 +40,8 @@ pub struct ResolvedConfig {
     pub max_file_size: String,
     /// Include hidden dotfiles and dot-directories.
     pub hidden: bool,
+    /// Follow symbolic links.
+    pub follow: bool,
     /// Include likely-secret files the walk collected.
     pub include_secrets: bool,
 }
@@ -101,6 +103,7 @@ pub fn resolve_final_config(
 
     let max_file_size = resolve_max_file_size(&args, &final_config, explicit, &mut warnings);
     let hidden = args.hidden || final_config.hidden.unwrap_or(false);
+    let follow = args.follow || final_config.follow.unwrap_or(false);
     let include_secrets = args.include_secrets || final_config.include_secrets.unwrap_or(false);
 
     let resolved = ResolvedConfig {
@@ -152,6 +155,7 @@ pub fn resolve_final_config(
         },
         max_file_size,
         hidden,
+        follow,
         include_secrets,
     };
 
@@ -398,6 +402,7 @@ mod tests {
             visibility: "all".to_string(),
             max_file_size: "256K".to_string(),
             hidden: false,
+            follow: false,
             include_secrets: false,
             file_metadata: false,
             include_lockfiles: false,
@@ -442,6 +447,7 @@ mod tests {
             visibility: "all".to_string(),
             max_file_size: "256K".to_string(),
             hidden: false,
+            follow: false,
             include_secrets: false,
             file_metadata: false,
             include_lockfiles: false,
@@ -499,6 +505,7 @@ mod tests {
             visibility: "all".to_string(),
             max_file_size: "256K".to_string(),
             hidden: false,
+            follow: false,
             include_secrets: false,
             file_metadata: false,
             include_lockfiles: false,
@@ -540,6 +547,7 @@ mod tests {
             visibility: "all".to_string(),
             max_file_size: "256K".to_string(),
             hidden: false,
+            follow: false,
             include_secrets: false,
             file_metadata: false,
             include_lockfiles: false,
@@ -583,6 +591,7 @@ mod tests {
             visibility: "all".to_string(),
             max_file_size: "256K".to_string(),
             hidden: false,
+            follow: false,
             include_secrets: false,
             file_metadata: false,
             include_lockfiles: false,
@@ -627,6 +636,7 @@ mod tests {
             visibility: "all".to_string(),
             max_file_size: "256K".to_string(),
             hidden: false,
+            follow: false,
             include_secrets: false,
             file_metadata: false,
             include_lockfiles: false,
@@ -666,6 +676,7 @@ mod tests {
             visibility: "all".to_string(),
             max_file_size: "256K".to_string(),
             hidden: false,
+            follow: false,
             include_secrets: false,
             file_metadata: false,
             include_lockfiles: false,
@@ -707,6 +718,7 @@ mod tests {
             visibility: "all".to_string(),
             max_file_size: "256K".to_string(),
             hidden: false,
+            follow: false,
             include_secrets: false,
             file_metadata: false,
             include_lockfiles: false,
@@ -757,6 +769,7 @@ mod tests {
             visibility: "all".to_string(),
             max_file_size: "256K".to_string(),
             hidden: false,
+            follow: false,
             include_secrets: false,
             file_metadata: false,
             include_lockfiles: false,
@@ -814,6 +827,7 @@ mod tests {
             visibility: "all".to_string(),
             max_file_size: "256K".to_string(),
             hidden: false,
+            follow: false,
             include_secrets: false,
             file_metadata: false,
             include_lockfiles: false,

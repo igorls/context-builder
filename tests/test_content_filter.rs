@@ -49,6 +49,7 @@ fn args(input: &Path, output: &Path) -> Args {
         visibility: "all".into(),
         max_file_size: "256K".into(),
         hidden: false,
+        follow: false,
         include_secrets: false,
         file_metadata: false,
         include_lockfiles: false,

@@ -28,6 +28,7 @@ use crate::content_filter::{self, DEFAULT_MAX_FILE_SIZE_BYTES};
 /// diff_context_lines = 5
 /// # max_file_size = "256K"   # "0" disables; also accepts an integer byte count
 /// # hidden = false           # include dotfiles (not .git); secrets stay skipped
+/// # follow = false           # follow symlinks (loops are skipped); off by default
 /// # include_secrets = false  # opt in to id_rsa, *.pem, .env, credentials*.json, …
 /// ```
 ///
@@ -131,6 +132,10 @@ pub struct Config {
     /// `.hg`, `.svn`, and `.bzr`). Does not include likely-secret files.
     pub hidden: Option<bool>,
 
+    /// When true, follow symbolic links while walking the project (loops are
+    /// detected and skipped). Off by default. `--follow` also enables it.
+    pub follow: Option<bool>,
+
     /// When true, include likely-secret files the walk collected. Dotfile
     /// secrets such as `.env` still need `hidden = true`.
     pub include_secrets: Option<bool>,
@@ -162,7 +167,7 @@ where
 /// The baseline is the **raw content** of the selected files (`ProjectState`
 /// stores each file's bytes via `read_to_string`; the diff compares those). The
 /// inputs that change that baseline are the file-selection options: `filter`,
-/// `ignore`, `include_lockfiles`, `max_file_size`, `hidden`, and
+/// `ignore`, `include_lockfiles`, `max_file_size`, `hidden`, `follow`, and
 /// `include_secrets`. Everything else is pure *rendering* — `line_numbers`,
 /// `file_metadata`, `signatures`, `structure`, `truncate`, `visibility`,
 /// `max_tokens`, `encoding`/`encoding_strategy`, `diff_context_lines`,
@@ -204,6 +209,11 @@ pub(crate) fn config_fingerprint(config: &Config) -> String {
     // The opt-in adds lockfiles to the file set; the default (skip) adds nothing.
     if config.include_lockfiles == Some(true) {
         s.push_str("|lockfiles");
+    }
+    // Following links adds the link targets to the file set; the default adds
+    // nothing, so existing baselines keep their fingerprint.
+    if config.follow == Some(true) {
+        s.push_str("|follow");
     }
     let hash = xxhash_rust::xxh3::xxh3_64(s.as_bytes());
     format!("{:x}", hash)
@@ -269,6 +279,7 @@ pub const KNOWN_KEYS: &[&str] = &[
     "encoding",
     "max_file_size",
     "hidden",
+    "follow",
     "include_secrets",
 ];
 
@@ -607,6 +618,16 @@ invalid_toml [
             base_h,
             "include_lockfiles changes which files are captured, so it must change the fingerprint"
         );
+        let mut c = base.clone();
+        c.follow = Some(true);
+        assert_ne!(
+            config_fingerprint(&c),
+            base_h,
+            "follow adds link targets to the file set, so it must change the fingerprint"
+        );
+        // Explicitly off is the default: existing baselines keep their fingerprint.
+        c.follow = Some(false);
+        assert_eq!(config_fingerprint(&c), base_h);
         // The selection-version marker must make the default differ from the
         // pre-v0.11 fingerprint (which was the hash of "|" for an empty config).
         let legacy = format!("{:x}", xxhash_rust::xxh3::xxh3_64(b"|"));

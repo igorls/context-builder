@@ -41,6 +41,7 @@ fn args(input: &Path, output: &Path, file_metadata: bool) -> Args {
         file_metadata,
         max_file_size: "256K".to_string(),
         hidden: false,
+        follow: false,
         include_secrets: false,
         include_lockfiles: false,
         stats: None,

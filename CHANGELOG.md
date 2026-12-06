@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- **`--follow` / `follow = true`: opt-in symlink following.** Off by default, so nothing changes unless you ask. A link to a file is included under the link's own name, a link to a directory is walked like a real one, and loops (including self-links and mutual links) are detected and skipped instead of hanging. `.gitignore` and `--ignore` still apply to the link path. Files outside the project that a link points to are read, so use it on trees you trust. The auto-diff baseline fingerprint only changes when `follow` is on. `collect_files_reporting` (public API) takes a new `follow_links: bool` argument.
 - **`.contextignore` (#17 P13).** A context-builder-only ignore file in gitignore syntax, honored in the project root and any subdirectory (applies from its directory down), with or without a git checkout and without `--hidden`. It ranks above `.gitignore`/`.ignore`, so `!pattern` can re-include a path those hide; `--ignore` and the built-in ignores still win.
 - **Post-run token line is meaningful for small documents.** The bytes/4 estimate printed `Estimated tokens: ~0K` for anything under 1,000 tokens (for example with `-o -`); it now prints `~183`. Writing to a destination that cannot be read back, such as `-o /dev/null` or a FIFO, used to report `0`; it now reports the estimate for the document that was generated.
 
