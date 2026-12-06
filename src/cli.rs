@@ -136,6 +136,18 @@ pub struct Args {
     #[clap(long)]
     pub hidden: bool,
 
+    /// Follow symbolic links (off by default: links are neither followed nor listed).
+    ///
+    /// A link to a file is included under the link's own name; a link to a
+    /// directory is walked as if it were a real directory. Link loops are detected
+    /// and skipped, so the walk always terminates. Targets outside the project
+    /// directory are read too, so only use this on trees you trust; the same file
+    /// reached through two links appears twice. `.gitignore`, `--ignore`, and the
+    /// other file-selection rules still apply to the link's path. Set
+    /// `follow = true` in context-builder.toml for the same opt-in.
+    #[clap(long)]
+    pub follow: bool,
+
     /// Include likely-secret files that are skipped by default.
     ///
     /// Skipped names: `id_rsa`, `id_dsa`, `id_ecdsa`, `id_ed25519` (and their `*_sk`
@@ -245,6 +257,16 @@ mod tests {
         assert!(!args.diff_only);
         assert!(!args.clear_cache);
         assert!(!args.include_lockfiles);
+    }
+
+    #[test]
+    fn follow_flag_is_off_by_default_and_parses() {
+        let defaults = Args::try_parse_from(["context-builder"]).unwrap();
+        assert!(!defaults.follow);
+        let args = Args::try_parse_from(["context-builder", "--follow"]).unwrap();
+        assert!(args.follow);
+        let help = Args::command().render_long_help().to_string();
+        assert!(help.contains("--follow"), "{help}");
     }
 
     #[test]

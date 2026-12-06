@@ -43,6 +43,7 @@ fn args(input: &Path, output: &Path) -> Args {
         // Large enough that the big fixtures are read, not skipped.
         max_file_size: "10M".to_string(),
         hidden: false,
+        follow: false,
         include_secrets: false,
         include_lockfiles: false,
         stats: None,

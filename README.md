@@ -316,6 +316,9 @@ encoding_strategy = "detect"
 # Include hidden dotfiles and directories, except .git / .hg / .svn / .bzr.
 # hidden = false
 
+# Follow symbolic links (off by default; link loops are detected and skipped).
+# follow = false
+
 # Include likely-secret files. Dotfile secrets (.env, .npmrc, …) also need hidden = true.
 # include_secrets = false
 
@@ -365,6 +368,7 @@ The diff sections use a simple `+ ` / `- ` line format with `  ...` separators, 
 - `--visibility <FILTER>` - Filter extracted signatures by visibility: `all` (default), `public`, or `private`. Honored for Rust, Go, Java, and TypeScript; other languages warn that the filter is not yet applied *(requires tree-sitter)*.
 - `--encoding <ENC>` - Tokenizer used for `--token-count` and `--max-tokens`: `o200k_base` (GPT-4o / o-series, default) or `cl100k_base` (GPT-4 / GPT-3.5).
 - `--max-file-size <SIZE>` - Skip files strictly larger than SIZE (`256K` default, `1M`, `262144` bytes; `0` disables). See [Default skips](#default-skips-v011).
+- `--follow` - Follow symbolic links (off by default). Loops are skipped; `follow = true` in `context-builder.toml` does the same.
 - `--hidden` - Include hidden dotfiles and directories. Does not enter `.git`/`.hg`/`.svn`/`.bzr`, does not follow symlinks, and does not include likely-secret files.
 - `--include-secrets` - Include likely-secret files (`id_rsa`, `*.pem`, `.env`, `credentials*.json`, token-bearing `.npmrc`/`.pypirc`, …). Dotfile secrets also need `--hidden`.
 - `--init` - Initialize a new `context-builder.toml` config file.
@@ -381,7 +385,7 @@ The diff sections use a simple `+ ` / `- ` line format with `  ...` separators, 
 | `CB_DEBUG_AUTODIFF` | Any value: print auto-diff cache decisions to stderr |
 | `CB_DIFF_CONTEXT_LINES` | Library use only (`generate_diff`). The CLI takes the context size from `diff_context_lines` in `context-builder.toml` (default 3) |
 
-Hidden files and directories are skipped unless you pass `--hidden`. Symbolic links are neither followed nor listed.
+Hidden files and directories are skipped unless you pass `--hidden`. Symbolic links are neither followed nor listed unless you pass `--follow` (or set `follow = true`): a link to a file appears under the link's own name, a link to a directory is walked like a real one, link loops are detected and skipped, and `.gitignore`/`--ignore` still apply to the link path. Targets outside the project are read too, so use it only on trees you trust.
 
 ## Token Counting
 

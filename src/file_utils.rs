@@ -404,6 +404,7 @@ pub fn collect_files_ext(
         auto_ignores,
         include_hidden,
         false,
+        false,
     )?
     .files)
 }
@@ -419,8 +420,13 @@ pub fn collect_files_reporting(
     auto_ignores: &[String],
     include_hidden: bool,
     include_lockfiles: bool,
+    follow_links: bool,
 ) -> io::Result<FileCollection> {
     let mut walker = WalkBuilder::new(base_path);
+    // Off by default: symlinks are neither followed nor listed. The walker
+    // detects link loops itself and yields an error entry for them, which the
+    // `filter_map(Result::ok)` below drops, so a loop cannot hang the walk.
+    walker.follow_links(follow_links);
     if include_hidden {
         // `hidden(false)` means "do not ignore hidden files".
         walker.hidden(false);
@@ -1038,9 +1044,10 @@ mod tests {
 
         for filter in ["toml", "TOML", ".toml", "*.toml"] {
             // Lockfiles are opt-in, so ask for them to observe the type expansion.
-            let files = collect_files_reporting(base, &[filter.to_string()], &[], &[], false, true)
-                .unwrap_or_else(|e| panic!("filter {filter:?} should keep the toml type: {e}"))
-                .files;
+            let files =
+                collect_files_reporting(base, &[filter.to_string()], &[], &[], false, true, false)
+                    .unwrap_or_else(|e| panic!("filter {filter:?} should keep the toml type: {e}"))
+                    .files;
             let relative_paths = to_rel_paths(files, base);
 
             // By default the same filter still leaves the lockfile out.
@@ -1886,7 +1893,8 @@ mod tests {
         include_lockfiles: bool,
     ) -> (Vec<String>, usize) {
         let collected =
-            collect_files_reporting(base, filters, &[], &[], false, include_lockfiles).unwrap();
+            collect_files_reporting(base, filters, &[], &[], false, include_lockfiles, false)
+                .unwrap();
         let rels = collected
             .files
             .iter()

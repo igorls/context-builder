@@ -59,6 +59,7 @@ fn args(input: impl Into<String>, output: impl Into<String>) -> Args {
         file_metadata: false,
         max_file_size: "256K".to_string(),
         hidden: false,
+        follow: false,
         include_secrets: false,
         include_lockfiles: false,
         stats: None,
