@@ -173,3 +173,38 @@ fn flag_and_config_key_reach_the_walk_end_to_end() {
     let md = fs::read_to_string(&out).unwrap();
     assert!(md.contains("note-link.txt"), "{md}");
 }
+
+#[test]
+fn auto_diff_follow_is_part_of_the_baseline() {
+    let (proj, _outside) = project();
+    fs::write(
+        proj.path().join("context-builder.toml"),
+        "timestamped_output = true\nauto_diff = true\noutput_folder = \"out\"\n",
+    )
+    .unwrap();
+    // Baseline without --follow: only the real source file.
+    context_builder::run_from(["context-builder", "-d", proj.path().to_str().unwrap(), "-y"])
+        .unwrap();
+    // Same tree with --follow: the link targets are new files, so the snapshot
+    // must mention them (the fingerprint includes follow, so this is a fresh
+    // baseline rather than a no-op or a false "unchanged").
+    context_builder::run_from([
+        "context-builder",
+        "-d",
+        proj.path().to_str().unwrap(),
+        "-y",
+        "--follow",
+    ])
+    .unwrap();
+    let mut snaps: Vec<_> = fs::read_dir(proj.path().join("out"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    snaps.sort();
+    assert_eq!(snaps.len(), 2, "{snaps:?}");
+    let first = fs::read_to_string(&snaps[0]).unwrap();
+    let second = fs::read_to_string(&snaps[1]).unwrap();
+    assert!(!first.contains("note-link.txt"), "{first}");
+    assert!(second.contains("note-link.txt"), "{second}");
+    assert!(second.contains("outside note"), "{second}");
+}
