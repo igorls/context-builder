@@ -175,9 +175,13 @@ jobs:
   winget:
     name: Submit to winget-pkgs
     # Stable tags only (v1.2.3), after the GitHub release and its assets exist.
-    # Needs the WINGET_TOKEN secret: a classic PAT with `public_repo`, owned by an
-    # account that has a fork of microsoft/winget-pkgs. Without it this job is a
-    # no-op, so releases never fail on a missing secret.
+    # Needs the WINGET_TOKEN secret: a *classic* PAT (fine-grained tokens are not
+    # supported) with the `public_repo` and `workflow` scopes. The PAT's account
+    # must have a fork of microsoft/winget-pkgs; fork-user defaults to the repo
+    # owner (igorls already has igorls/winget-pkgs). The `workflow` scope is
+    # required to sync that fork; without it the action can fail with UpdateRef.
+    # Without the secret this job is a no-op with a notice, so releases never
+    # fail on a missing token.
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
     needs: release
     runs-on: ubuntu-latest
