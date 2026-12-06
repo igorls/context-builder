@@ -853,7 +853,13 @@ pub fn run_with_args(args: Args, config: Config, prompter: &impl Prompter) -> io
         let filtered = !final_args.filter.is_empty();
         // Count the document that was written. Piped to stdout it is gone, so
         // fall back to the ~4 bytes/token estimate there.
-        let counted = if to_stdout {
+        // A destination that is not a regular file (`/dev/null`, a FIFO, a
+        // device) reads back empty, so count what was generated instead.
+        let regular_file = !to_stdout
+            && fs::metadata(&final_args.output)
+                .map(|m| m.is_file())
+                .unwrap_or(false);
+        let counted = if !regular_file {
             None
         } else {
             let encoding = final_args.encoding.parse::<Encoding>().unwrap_or_default();
@@ -978,6 +984,19 @@ fn print_context_window_warning(
     print_token_report(output_bytes / 4, false, max_tokens, files, filter_applied);
 }
 
+/// `Estimated tokens: …` for the post-run report. An exact count is shown in
+/// full; the bytes/4 estimate is rounded down to `~NK`, except below 1,000
+/// where `~0K` would say nothing, so the estimate is shown as `~N`.
+fn estimated_tokens_line(tokens: usize, exact: bool) -> String {
+    if exact {
+        format!("Estimated tokens: {}", grouped(tokens))
+    } else if tokens < 1000 {
+        format!("Estimated tokens: ~{tokens}")
+    } else {
+        format!("Estimated tokens: ~{}K", tokens / 1000)
+    }
+}
+
 /// The post-run token line and the >128K warning. `exact` says the count came
 /// from the tokenizer (shown in full) rather than the bytes/4 estimate (`~NK`).
 fn print_token_report(
@@ -988,19 +1007,11 @@ fn print_token_report(
     filter_applied: bool,
 ) {
     // Stderr only: this notice must never mix into a captured or piped document.
-    if exact {
-        let _ = writeln!(
-            std::io::stderr(),
-            "Estimated tokens: {}",
-            grouped(estimated_tokens)
-        );
-    } else {
-        let _ = writeln!(
-            std::io::stderr(),
-            "Estimated tokens: ~{}K",
-            estimated_tokens / 1000
-        );
-    }
+    let _ = writeln!(
+        std::io::stderr(),
+        "{}",
+        estimated_tokens_line(estimated_tokens, exact)
+    );
 
     // If the user already set --max-tokens, they're managing their budget
     if max_tokens.is_some() {
@@ -3949,6 +3960,20 @@ mod stats_tests {
             ("c.rs".to_string(), 900),
             ("d.rs".to_string(), 12_345),
         ]
+    }
+
+    #[test]
+    fn estimated_tokens_line_never_says_zero_k_for_a_small_document() {
+        assert_eq!(estimated_tokens_line(1234, true), "Estimated tokens: 1,234");
+        assert_eq!(estimated_tokens_line(0, true), "Estimated tokens: 0");
+        assert_eq!(estimated_tokens_line(0, false), "Estimated tokens: ~0");
+        assert_eq!(estimated_tokens_line(183, false), "Estimated tokens: ~183");
+        assert_eq!(estimated_tokens_line(999, false), "Estimated tokens: ~999");
+        assert_eq!(estimated_tokens_line(1000, false), "Estimated tokens: ~1K");
+        assert_eq!(
+            estimated_tokens_line(128_999, false),
+            "Estimated tokens: ~128K"
+        );
     }
 
     #[test]
