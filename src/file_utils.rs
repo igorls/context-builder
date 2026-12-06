@@ -13,6 +13,11 @@ const CONTEXT_OUTPUT_PREFIX_LEN: usize = 8 * 1024;
 /// Cargo and other tools drop this file in cache directories (see
 /// <https://bford.info/cachedir/>). `target/` contains one.
 const CACHEDIR_TAG: &str = "CACHEDIR.TAG";
+
+/// Tool-specific ignore file: gitignore syntax, honored at any depth (like
+/// `.ignore`) but only by context-builder, so files can be kept out of the
+/// LLM context without touching git or other tools.
+pub const CONTEXT_IGNORE_FILE: &str = ".contextignore";
 /// Basenames of generated dependency lockfiles (category 5).
 ///
 /// A lockfile is a resolved dependency snapshot, such as `Cargo.lock`,
@@ -436,6 +441,11 @@ pub fn collect_files_reporting(
         walker.require_git(false);
         walker.parents(false);
     }
+    // `.contextignore` is read even without `--hidden`, and (like `.ignore`)
+    // from the walk root down when there is no git checkout. It ranks above
+    // `.ignore`/`.gitignore`, so a `!pattern` line can re-include a path they
+    // hide; `--ignore` and the built-in ignores below still win.
+    walker.add_custom_ignore_filename(CONTEXT_IGNORE_FILE);
     // Skip cache directories (Cargo's `target/` ships a CACHEDIR.TAG) without
     // descending into them. The root itself is never filtered out by the walker.
     // One predicate: `filter_entry` replaces any earlier filter, so the cache-dir

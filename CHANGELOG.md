@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- **`.contextignore` (#17 P13).** A context-builder-only ignore file in gitignore syntax, honored in the project root and any subdirectory (applies from its directory down), with or without a git checkout and without `--hidden`. It ranks above `.gitignore`/`.ignore`, so `!pattern` can re-include a path those hide; `--ignore` and the built-in ignores still win.
 - **Post-run token line is meaningful for small documents.** The bytes/4 estimate printed `Estimated tokens: ~0K` for anything under 1,000 tokens (for example with `-o -`); it now prints `~183`. Writing to a destination that cannot be read back, such as `-o /dev/null` or a FIFO, used to report `0`; it now reports the estimate for the document that was generated.
 
 ## v0.12.0 (2026-10-13)
